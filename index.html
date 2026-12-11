@@ -3,33 +3,189 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ToDo</title>
+  <meta name="theme-color" content="#101212">
+  <title>TASKDRIVE | タスク管理</title>
+  <link rel="icon" href="image/notebook.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
+  <script src="task-data.js" defer></script>
   <script src="script.js" defer></script>
 </head>
 <body>
-  <main class="app">
-    <header class="app-header">
-      <img class="app-icon" src="image/notebook.svg" alt="メモ帳">
-      <h1>ToDo</h1>
-    </header>
+  <header class="topbar">
+    <button type="button" class="brand" id="brand-home" aria-label="TASKDRIVE すべてのタスク">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="wordmark">TASK<span>DRIVE</span></span>
+    </button>
+    <div class="topbar-tools">
+      <time class="header-date" id="local-date"></time>
+      <span class="storage-status" id="storage-status" role="status"><i aria-hidden="true"></i><span id="storage-label">ローカル保存</span></span>
+      <button type="button" class="icon-button guide-button" id="open-guide" aria-label="操作ガイド" title="操作ガイド">?</button>
+    </div>
+  </header>
 
-    <form id="todo-form" class="todo-form">
-      <label for="todo-input">やること</label>
-      <div class="form-row">
-        <input id="todo-input" type="text" maxlength="100" required>
-        <button type="submit">追加</button>
+  <div class="workspace">
+    <aside class="side-rail" aria-label="タスクの絞り込みとデータ管理">
+      <div class="rail-inner">
+        <nav class="rail-group" aria-labelledby="views-label">
+          <h2 class="rail-label" id="views-label">ビュー</h2>
+          <button class="rail-link" type="button" data-view="all" aria-current="true"><span class="icon icon-grid" aria-hidden="true"></span><span>すべてのタスク</span><span class="rail-count" data-count="all" aria-hidden="true">0</span></button>
+          <button class="rail-link" type="button" data-view="today"><span class="icon icon-target" aria-hidden="true"></span><span>今日</span><span class="rail-count" data-count="today" aria-hidden="true">0</span></button>
+          <button class="rail-link" type="button" data-view="upcoming"><span class="icon icon-calendar" aria-hidden="true"></span><span>予定</span><span class="rail-count" data-count="upcoming" aria-hidden="true">0</span></button>
+          <button class="rail-link" type="button" data-view="completed"><span class="icon icon-check" aria-hidden="true"></span><span>完了済み</span><span class="rail-count" data-count="completed" aria-hidden="true">0</span></button>
+        </nav>
+
+        <nav class="rail-group category-group" id="category-group" aria-labelledby="categories-label" hidden>
+          <h2 class="rail-label" id="categories-label">カテゴリ</h2>
+          <div id="category-links" class="category-links"></div>
+        </nav>
+
+        <div class="rail-group data-group" aria-labelledby="data-label">
+          <h2 class="rail-label" id="data-label">データ</h2>
+          <button class="rail-link data-link" type="button" id="export-tasks"><span class="icon icon-download" aria-hidden="true"></span><span>書き出し</span></button>
+          <button class="rail-link data-link" type="button" id="import-tasks"><span class="icon icon-upload" aria-hidden="true"></span><span>読み込み</span></button>
+          <input id="backup-file" type="file" accept=".json,application/json" tabindex="-1" hidden>
+        </div>
       </div>
+    </aside>
+
+    <main class="work-area" id="work-area" aria-labelledby="queue-title">
+      <header class="queue-header">
+        <h1 id="queue-title">作業キュー</h1>
+        <p class="queue-summary" id="queue-summary"></p>
+      </header>
+
+      <form id="todo-form" class="quick-form" autocomplete="off">
+        <div class="quick-field">
+          <label class="sr-only" for="todo-input">タスク名</label>
+          <span class="icon icon-entry" aria-hidden="true"></span>
+          <input id="todo-input" type="text" maxlength="100" placeholder="タスク名を入力" required>
+          <button type="button" class="icon-button details-button" id="quick-details" aria-label="新規タスクの詳細設定" title="期限・優先度・カテゴリ・メモを設定"><span class="icon icon-sliders" aria-hidden="true"></span><span class="details-label">詳細</span></button>
+        </div>
+        <button type="submit" class="primary-button quick-submit"><span class="icon icon-plus" aria-hidden="true"></span>追加</button>
+      </form>
+
+      <section class="queue" aria-label="タスク一覧">
+        <div class="queue-toolbar">
+          <div class="search-field">
+            <span class="icon icon-search" aria-hidden="true"></span>
+            <label class="sr-only" for="task-search">タスクを検索</label>
+            <input id="task-search" type="search" placeholder="タスクを検索" autocomplete="off">
+            <kbd class="search-key" aria-hidden="true">/</kbd>
+          </div>
+          <button type="button" class="text-button clear-samples" id="clear-samples" hidden>サンプルを消去</button>
+          <div class="sort-field">
+            <label class="sr-only" for="task-sort">並び順</label>
+            <span class="icon icon-sort" aria-hidden="true"></span>
+            <select id="task-sort">
+              <option value="due">期限順</option>
+              <option value="priority">優先度順</option>
+              <option value="newest">追加が新しい順</option>
+            </select>
+            <span class="icon icon-chevron" aria-hidden="true"></span>
+          </div>
+        </div>
+
+        <div class="task-grid queue-columns" aria-hidden="true">
+          <span></span><span>タスク名</span><span>優先度</span><span>期限</span><span></span>
+        </div>
+        <ul id="todo-list" class="todo-list"></ul>
+        <div class="empty-state" id="empty-state" hidden>
+          <div class="empty-mark" aria-hidden="true"><span class="icon icon-entry"></span></div>
+          <p id="empty-title"></p>
+          <span id="empty-message"></span>
+        </div>
+      </section>
+    </main>
+
+    <aside class="monitor" aria-labelledby="monitor-title">
+      <div class="monitor-inner">
+        <div class="monitor-head">
+          <h2 id="monitor-title">進捗</h2>
+          <span class="machine-status" id="machine-status" data-state="idle"><i aria-hidden="true"></i><span id="machine-label">待機中</span></span>
+        </div>
+
+        <div class="drive-frame" id="drive-frame">
+          <div class="rotor" aria-hidden="true"><img src="image/drive-rotor.jpg" alt="" width="840" height="840"></div>
+          <div class="drive-ticks" aria-hidden="true"></div>
+          <div class="drive-ring" id="drive-ring" aria-hidden="true"></div>
+          <div class="drive-dial" id="drive-dial" role="progressbar" aria-labelledby="drive-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+            <div class="drive-reading"><span id="drive-percent">0</span><span class="drive-unit">%</span></div>
+            <span class="drive-label" id="drive-label">完了率</span>
+          </div>
+        </div>
+
+        <dl class="drive-stats">
+          <div><dt><i aria-hidden="true"></i>未完了</dt><dd id="pending-count">00</dd></div>
+          <div class="completed-stat"><dt><i aria-hidden="true"></i>完了</dt><dd id="completed-count">00</dd></div>
+        </dl>
+
+        <section class="activity" aria-labelledby="activity-title">
+          <div class="monitor-head">
+            <h2 id="activity-title">処理履歴</h2>
+            <span class="signal-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          </div>
+          <ol class="activity-list" id="activity-list"></ol>
+          <p class="activity-empty" id="activity-empty">タスクを操作すると履歴が表示されます。</p>
+        </section>
+      </div>
+    </aside>
+  </div>
+
+  <footer class="footer">
+    <div class="shortcuts" aria-label="キーボードショートカット">
+      <span><kbd>N</kbd>新規入力</span><span><kbd>/</kbd>検索</span><span><kbd>Esc</kbd>閉じる</span>
+    </div>
+    <span class="footer-grille" aria-hidden="true"></span>
+  </footer>
+
+  <dialog class="editor" id="task-editor" aria-labelledby="editor-title">
+    <form id="editor-form" autocomplete="off">
+      <header class="dialog-head">
+        <h2 id="editor-title">タスクを編集</h2>
+        <button type="button" class="icon-button" data-close-dialog aria-label="閉じる"><span class="icon icon-close" aria-hidden="true"></span></button>
+      </header>
+      <div class="dialog-fields">
+        <label for="task-text">タスク名<input id="task-text" type="text" maxlength="100" required autofocus></label>
+        <div class="dialog-columns">
+          <label for="task-due">期限<input id="task-due" type="date" min="0001-01-01" max="9999-12-31"></label>
+          <label for="task-priority">優先度<select id="task-priority"><option value="normal">中</option><option value="high">高</option><option value="low">低</option></select></label>
+        </div>
+        <label for="task-category">カテゴリ<input id="task-category" type="text" maxlength="30" list="category-options" placeholder="例：授業、個人、制作"></label>
+        <datalist id="category-options"></datalist>
+        <label for="task-note">メモ<textarea id="task-note" rows="3" maxlength="2000" placeholder="やることの補足や手順"></textarea></label>
+      </div>
+      <footer class="dialog-actions">
+        <button type="button" class="text-button delete-button" id="delete-task"><span class="icon icon-trash" aria-hidden="true"></span>削除</button>
+        <span class="action-spacer"></span>
+        <button type="button" class="secondary-button" data-close-dialog>キャンセル</button>
+        <button type="submit" class="primary-button" id="save-task">保存</button>
+      </footer>
     </form>
+  </dialog>
 
-    <section class="todo-section" aria-labelledby="todo-heading">
-      <div class="section-heading">
-        <h2 id="todo-heading">一覧</h2>
-      </div>
-      <ul id="todo-list" class="todo-list"></ul>
-      <p id="empty-message" class="empty-message">ToDoはありません。</p>
-    </section>
-    <footer>データはこのブラウザに保存されます。</footer>
-  </main>
+  <dialog class="guide" id="guide" aria-labelledby="guide-title">
+    <header class="dialog-head">
+      <h2 id="guide-title">操作ガイド</h2>
+      <button type="button" class="icon-button" data-close-dialog aria-label="閉じる"><span class="icon icon-close" aria-hidden="true"></span></button>
+    </header>
+    <div class="guide-content">
+      <p>タスク名の右にある調整アイコンから、期限・優先度・カテゴリ・メモを設定できます。追加したタスクは、名前か編集ボタンを押すと開きます。</p>
+      <dl class="guide-keys">
+        <div><dt><kbd>N</kbd></dt><dd>タスク名の入力欄に移動</dd></div>
+        <div><dt><kbd>/</kbd></dt><dd>検索欄に移動</dd></div>
+        <div><dt><kbd>Esc</kbd></dt><dd>開いている画面を閉じる</dd></div>
+        <div><dt><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>Enter</kbd></dt><dd>詳細画面で保存</dd></div>
+      </dl>
+      <p>データはこのブラウザに保存されます。書き出した JSON は別のブラウザに読み込めます。読み込み時は既存のタスクを保ち、同じ ID のタスクを省きます。</p>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" hidden>
+    <span class="toast-light" aria-hidden="true"></span>
+    <span id="toast-text"></span>
+    <button type="button" class="text-button toast-undo" id="undo-delete" hidden>削除を元に戻す</button>
+    <button type="button" class="icon-button" id="dismiss-toast" aria-label="通知を閉じる"><span class="icon icon-close" aria-hidden="true"></span></button>
+  </div>
+  <div class="sr-only" id="announcement" role="status" aria-atomic="true"></div>
 </body>
 </html>
