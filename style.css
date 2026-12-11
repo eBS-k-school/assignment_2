@@ -1,0 +1,23 @@
+/* 情報デザインの改善前教材：意図的に装飾をほとんど付けていません。 */
+body {
+  font-family: Arial, sans-serif;
+  margin: 20px;
+  background: white;
+  color: black;
+}
+.app { max-width: 650px; }
+.app-header { display: flex; align-items: center; gap: 8px; }
+.app-icon { width: 32px; height: 32px; }
+h1 { font-size: 24px; }
+h2 { font-size: 18px; margin-bottom: 4px; }
+.todo-form { margin: 20px 0; }
+.todo-form label { display: block; margin-bottom: 4px; }
+.form-row { display: flex; gap: 4px; }
+.form-row input { width: 230px; max-width: 65%; }
+.section-heading { margin-top: 24px; }
+.todo-list { padding-left: 22px; }
+.todo-item { margin: 10px 0; }
+.todo-text { display: inline-block; vertical-align: middle; max-width: 72%; overflow-wrap: anywhere; }
+.completed .todo-text { text-decoration: line-through; }
+.delete-button { margin-left: 8px; }
+footer { margin-top: 32px; font-size: 12px; }
